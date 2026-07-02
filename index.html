@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bereken mijn rendement — BnB Rendement Calculator</title>
+<style>
+  :root {
+    --teal: #0d9488;
+    --teal-dark: #0f766e;
+    --teal-light: #ccfbf1;
+    --orange: #f97316;
+    --orange-dark: #ea580c;
+    --ink: #1e293b;
+    --ink-soft: #475569;
+    --muted: #94a3b8;
+    --line: #e2e8f0;
+    --bg: #f4f6f6;
+    --card: #ffffff;
+    --radius: 20px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 24px 12px 48px;
+  }
+  .app { width: 100%; max-width: 460px; }
+
+  .pill-cta {
+    display: block;
+    margin: 0 auto 24px;
+    padding: 14px 32px;
+    border: none;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #14a08f, var(--teal-dark));
+    color: #fff;
+    font-size: 18px;
+    font-weight: 600;
+    box-shadow: 0 8px 20px rgba(13,148,136,.25);
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 10px 30px rgba(15,23,42,.06);
+    overflow: hidden;
+  }
+
+  /* ---------- progress header ---------- */
+  .progress { padding: 20px 22px 16px; border-bottom: 1px solid var(--line); }
+  .progress-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+  .progress-step { color: var(--teal-dark); font-weight: 700; font-size: 15px; letter-spacing: .04em; }
+  .progress-title { color: var(--ink-soft); font-size: 15px; }
+  .bars { display: flex; gap: 10px; }
+  .bars span { flex: 1; height: 8px; border-radius: 99px; background: #eceff1; transition: background .3s; }
+  .bars span.on { background: var(--teal); }
+
+  .step { padding: 24px 22px; }
+
+  /* ---------- intro ---------- */
+  .intro h1 { font-size: 26px; text-align: center; margin-bottom: 10px; }
+  .intro > p { text-align: center; color: var(--ink-soft); font-size: 16px; margin-bottom: 24px; }
+  .choice {
+    display: block; width: 100%; text-align: left;
+    background: #fff; border: 1px solid var(--line); border-radius: 18px;
+    padding: 22px 20px; margin-bottom: 16px; cursor: pointer;
+    font-family: inherit; transition: border-color .15s, box-shadow .15s;
+  }
+  .choice:hover { border-color: var(--teal); box-shadow: 0 0 0 1px var(--teal); }
+  .choice .icon {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: #e6f4f1; color: var(--teal-dark);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; margin-bottom: 14px;
+  }
+  .choice .icon.filled { background: var(--teal); color: #fff; }
+  .choice h3 { font-size: 18px; margin-bottom: 6px; }
+  .choice p { color: var(--ink-soft); font-size: 15px; line-height: 1.45; }
+  .disclaimer { color: var(--muted); font-size: 13px; text-align: center; line-height: 1.5; padding: 18px 22px 22px; }
+
+  /* ---------- form controls ---------- */
+  .field { margin-bottom: 26px; }
+  .field-row { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 12px; }
+  .field-row label { font-size: 17px; font-weight: 600; flex: 1; }
+  .num-wrap {
+    display: flex; align-items: center; gap: 6px;
+    border: 1px solid var(--line); border-radius: 14px;
+    padding: 10px 14px; min-width: 130px; background: #fff;
+  }
+  .num-wrap .unit { color: var(--ink-soft); font-size: 15px; }
+  .num-wrap input {
+    border: none; outline: none; width: 100%;
+    font-size: 19px; font-weight: 700; text-align: right; color: var(--ink);
+    font-family: inherit; background: transparent;
+  }
+  .num-wrap.readonly { background: #f5f7f7; }
+  .num-wrap.readonly input { color: var(--ink-soft); }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 8px;
+    border-radius: 99px; background: #eceff1; outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 28px; height: 28px; border-radius: 50%;
+    background: #fff; border: 5px solid var(--teal);
+    cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.15);
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: #fff; border: 5px solid var(--teal); cursor: pointer;
+  }
+
+  .seg { display: flex; background: #eef1f2; border-radius: 999px; padding: 4px; margin-bottom: 26px; }
+  .seg button {
+    flex: 1; border: none; border-radius: 999px; padding: 12px 10px;
+    background: transparent; font-size: 15px; font-weight: 600;
+    color: var(--ink-soft); cursor: pointer; font-family: inherit;
+  }
+  .seg button.on { background: #fff; color: var(--ink); box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+
+  .loc-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .loc-grid.two { grid-template-columns: 1fr 1fr; }
+  .loc-grid button {
+    border: 1px solid var(--line); border-radius: 14px; background: #fff;
+    padding: 18px 8px; font-size: 16px; font-weight: 600; color: var(--ink);
+    cursor: pointer; font-family: inherit; line-height: 1.3;
+  }
+  .loc-grid button.on { background: var(--teal); border-color: var(--teal); color: #fff; }
+  .loc-grid button small { display: block; font-weight: 500; font-size: 12.5px; opacity: .75; margin-top: 3px; }
+
+  .preview { background: #f0f6f5; border-radius: 16px; padding: 18px 20px; margin-top: 26px; }
+  .preview .tag { color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: .08em; margin-bottom: 10px; }
+  .preview p { font-size: 16px; color: var(--ink-soft); margin-bottom: 4px; }
+  .preview strong { font-size: 19px; color: var(--ink); }
+  .hint { color: var(--ink-soft); font-size: 14.5px; line-height: 1.5; margin-top: 18px; }
+
+  h2.section { font-size: 15px; font-weight: 700; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; margin: 28px 0 18px; }
+  .advies {
+    display: inline-block; margin-left: 6px; padding: 3px 10px;
+    background: var(--teal-light); color: var(--teal-dark);
+    border-radius: 999px; font-size: 13px; font-weight: 600; vertical-align: middle;
+  }
+  .sublabel { font-weight: 500 !important; font-size: 15px !important; color: var(--ink-soft); }
+
+  .inforow {
+    background: #f0f6f5; border-radius: 14px; padding: 14px 16px;
+    font-size: 14.5px; color: var(--ink-soft); line-height: 1.5; margin-bottom: 22px;
+  }
+  .inforow strong { color: var(--ink); }
+
+  .chips { display: flex; gap: 12px; flex-wrap: wrap; margin: 4px 0 8px; }
+  .chip {
+    background: #eef6f4; border-radius: 999px; padding: 12px 18px;
+    font-size: 15px; color: var(--ink-soft);
+  }
+  .chip strong { color: var(--ink); }
+
+  /* ---------- footer ---------- */
+  .footer { border-top: 1px solid var(--line); padding: 20px 22px 24px; text-align: center; }
+  .cashline { font-size: 17px; color: var(--ink-soft); margin-bottom: 16px; }
+  .cashline strong { color: var(--ink); font-size: 19px; }
+  .btn-row { display: flex; gap: 14px; justify-content: center; }
+  .btn {
+    border-radius: 999px; padding: 14px 30px; font-size: 17px; font-weight: 600;
+    cursor: pointer; font-family: inherit;
+  }
+  .btn-back { background: #fff; border: 1.5px solid var(--teal); color: var(--teal-dark); }
+  .btn-next {
+    background: linear-gradient(135deg, var(--orange), var(--orange-dark));
+    border: none; color: #fff; box-shadow: 0 8px 18px rgba(249,115,22,.3);
+    flex: 1; max-width: 240px;
+  }
+  .btn:active { transform: translateY(1px); }
+
+  /* ---------- results ---------- */
+  .uitslag-pill {
+    display: block; width: fit-content; margin: 0 auto 16px;
+    background: #e6f4f1; color: var(--teal-dark);
+    border-radius: 999px; padding: 8px 20px; font-size: 15px; font-weight: 600;
+  }
+  .results-title { font-size: 26px; text-align: center; margin-bottom: 22px; }
+  .hero {
+    background: linear-gradient(135deg, #2ba18f, #1f8577);
+    border-radius: 20px; padding: 24px 22px; color: #fff; margin-bottom: 14px;
+  }
+  .hero.neg { background: linear-gradient(135deg, #e05d5d, #c94444); }
+  .hero-label { font-size: 14px; font-weight: 600; letter-spacing: .08em; opacity: .9; margin-bottom: 8px; }
+  .hero-value { font-size: 44px; font-weight: 800; line-height: 1.1; }
+  .hero-sub { font-size: 15.5px; opacity: .92; margin-top: 8px; line-height: 1.5; }
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .kpi { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 18px 16px; }
+  .kpi .label { font-size: 12.5px; font-weight: 600; letter-spacing: .06em; color: var(--ink-soft); margin-bottom: 8px; }
+  .kpi .value { font-size: 25px; font-weight: 800; }
+  .rescard { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 20px 18px; margin-bottom: 14px; }
+  .rescard h3 { font-size: 16px; margin-bottom: 14px; }
+  table.breakdown { width: 100%; border-collapse: collapse; font-size: 15px; }
+  table.breakdown td { padding: 8px 0; border-bottom: 1px solid #eef1f2; color: var(--ink-soft); }
+  table.breakdown td:last-child { text-align: right; font-weight: 600; white-space: nowrap; color: var(--ink); }
+  table.breakdown tr.total td { font-weight: 700; color: var(--ink); border-bottom: none; padding-top: 12px; }
+  table.breakdown tr.sub td { border-bottom: none; font-size: 14px; }
+  .be-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 16px; margin-bottom: 14px; }
+  .be-row span { color: var(--ink-soft); }
+  .be-bar { position: relative; height: 12px; border-radius: 99px; background: #eceff1; }
+  .be-fill { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: var(--teal); }
+  .be-marker { position: absolute; top: -3px; bottom: -3px; width: 4px; border-radius: 2px; background: var(--orange); }
+  .be-labels { display: flex; justify-content: space-between; font-size: 14px; color: var(--ink-soft); margin-top: 10px; }
+  .stress { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .stress .cell { background: #f7f8f8; border-radius: 14px; padding: 14px; }
+  .stress .cell .t { font-size: 13px; color: var(--ink-soft); margin-bottom: 6px; }
+  .stress .cell .v { font-size: 19px; font-weight: 700; }
+  .v.neg { color: #dc2626; } .v.pos { color: var(--teal-dark); }
+  .warn {
+    background: #fef7ec; border: 1px solid #f5d9a8; border-radius: 16px;
+    padding: 16px 18px; font-size: 14.5px; line-height: 1.55; color: #7c5a1e; margin-bottom: 14px;
+  }
+  .infocard {
+    background: #eef6f4; border: 1px solid #cfe7e2; border-radius: 16px;
+    padding: 16px 18px; font-size: 14.5px; line-height: 1.55; color: var(--teal-dark); margin-bottom: 14px;
+  }
+  .cta-full { width: 100%; max-width: none; margin-top: 6px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+  <button class="pill-cta" onclick="goStep(currentStep)">Bereken mijn rendement</button>
+
+  <div class="card">
+    <!-- progress header -->
+    <div class="progress hidden" id="progressHeader">
+      <div class="progress-top">
+        <span class="progress-step" id="stepLabel">STAP 1 VAN 3</span>
+        <span class="progress-title" id="stepTitle">Jouw startpositie</span>
+      </div>
+      <div class="bars"><span id="bar1"></span><span id="bar2"></span><span id="bar3"></span></div>
+    </div>
+
+    <!-- ===== STAP 0: keuze ===== -->
+    <div class="step intro" id="step0">
+      <h1>Waar sta jij nu?</h1>
+      <p>Kies je startpunt om de juiste berekening te maken.</p>
+
+      <button class="choice" onclick="chooseMode('woning')">
+        <div class="icon">&#8962;</div>
+        <h3>Ik heb een woning op het oog</h3>
+        <p>Bereken wat deze woning mij oplevert</p>
+      </button>
+
+      <button class="choice" onclick="chooseMode('vermogen')">
+        <div class="icon filled">&#128055;</div>
+        <h3>Ik wil mijn potenti&euml;le rendement berekenen</h3>
+        <p>Ik heb spaargeld, overwaarde of BV-vermogen en wil weten wat mogelijk is</p>
+      </button>
+    </div>
+
+    <!-- ===== STAP 1: startpositie ===== -->
+    <div class="step hidden" id="step1">
+      <div class="seg" id="modeSeg">
+        <button onclick="setMode('woning')">Woning op het oog</button>
+        <button class="on" onclick="setMode('vermogen')">Potentieel rendement</button>
+      </div>
+
+      <!-- vermogen-flow -->
+      <div id="flowVermogen">
+        <div class="field">
+          <div class="field-row">
+            <label for="vermogenNum">Beschikbaar eigen vermogen / overwaarde</label>
+            <div class="num-wrap"><span class="unit">&euro;</span><input id="vermogenNum" type="text" inputmode="numeric" value="500000"></div>
+          </div>
+          <input id="vermogenRange" type="range" min="0" max="2000000" step="5000" value="500000">
+        </div>
+      </div>
+
+      <!-- woning-flow -->
+      <div id="flowWoning" class="hidden">
+        <div class="field">
+          <div class="field-row">
+            <label for="prijsNum">Aankoopprijs van de woning</label>
+            <div class="num-wrap"><span class="unit">&euro;</span><input id="prijsNum" type="text" inputmode="numeric" value="350000"></div>
+          </div>
+          <input id="prijsRange" type="range" min="100000" max="2000000" step="10000" value="350000">
+        </div>
+        <div class="field">
+          <div class="field-row">
+            <label for="eigenGeldNumW">Beschikbaar eigen geld / overwaarde</label>
+            <div class="num-wrap"><span class="unit">&euro;</span><input id="eigenGeldNumW" type="text" inputmode="numeric" value="125000"></div>
+          </div>
+          <input id="eigenGeldRangeW" type="range" min="0" max="2000000" step="5000" value="125000">
+          <p class="hint" style="margin-top:10px">Hieruit worden eerst de kosten koper en inrichting betaald; wat overblijft is je inleg op de woning. De rest wordt hypotheek.</p>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-row"><label>Aankoopstructuur</label></div>
+        <div class="loc-grid two" id="structGrid">
+          <button data-struct="prive" class="on">Priv&eacute;<small>box 3</small></button>
+          <button data-struct="bv">Vanuit de BV<small>vpb + box 2</small></button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-row"><label>Voorkeur locatie</label></div>
+        <div class="loc-grid" id="locGrid">
+          <button data-loc="nl" class="on">Nederland</button>
+          <button data-loc="buitenland">Buitenland</button>
+          <button data-loc="maakt-niet-uit">Maakt niet uit</button>
+        </div>
+      </div>
+
+      <div class="preview">
+        <div class="tag">LIVE PREVIEW</div>
+        <p id="previewPrijsLabel">Geschatte aankoopprijs mogelijk:</p>
+        <strong id="previewPrijs"></strong>
+        <p style="margin-top:10px">Benodigd eigen geld (incl. kosten &amp; inrichting): <strong id="previewEigenGeld"></strong></p>
+        <p style="margin-top:6px">Benodigde hypotheek: <strong id="previewHypotheek"></strong></p>
+        <p style="margin-top:6px">Cashflow v&oacute;&oacute;r belasting: <strong id="previewCashflow"></strong> /mnd</p>
+        <p style="margin-top:6px">Netto na belasting: <strong id="previewNetto"></strong> /mnd</p>
+      </div>
+      <p class="hint" id="financeHint"></p>
+    </div>
+
+    <!-- ===== STAP 2: verhuurinkomsten & kosten ===== -->
+    <div class="step hidden" id="step2">
+      <div class="seg" id="omzetSeg">
+        <button class="on" onclick="setOmzetMode('dagprijs')">Via dagprijs</button>
+        <button onclick="setOmzetMode('jaaromzet')">Ik weet mijn jaaromzet</button>
+      </div>
+
+      <div id="omzetDagprijs">
+        <div class="field">
+          <div class="field-row">
+            <label for="dagprijsNum">Dagprijs</label>
+            <div class="num-wrap"><span class="unit">&euro;</span><input id="dagprijsNum" type="text" inputmode="numeric" value="180"></div>
+          </div>
+          <input id="dagprijsRange" type="range" min="0" max="1000" step="5" value="180">
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="bezettingNum">Bezettingsgraad</label>
+            <div class="num-wrap"><input id="bezettingNum" type="text" inputmode="numeric" value="65"><span class="unit">%</span></div>
+          </div>
+          <input id="bezettingRange" type="range" min="0" max="100" step="1" value="65">
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="verblijfNum">Gem. verblijfsduur</label>
+            <div class="num-wrap"><input id="verblijfNum" type="text" inputmode="numeric" value="3"><span class="unit">n</span></div>
+          </div>
+          <input id="verblijfRange" type="range" min="1" max="14" step="1" value="3">
+        </div>
+      </div>
+
+      <div id="omzetJaar" class="hidden">
+        <div class="field">
+          <div class="field-row">
+            <label for="jaaromzetNum">Jaaromzet</label>
+            <div class="num-wrap"><span class="unit">&euro;</span><input id="jaaromzetNum" type="text" inputmode="numeric" value="42000"></div>
+          </div>
+          <input id="jaaromzetRange" type="range" min="0" max="400000" step="1000" value="42000">
+        </div>
+        <div class="field">
+          <div class="field-row">
+            <label for="bezettingNum2">Bezettingsgraad</label>
+            <div class="num-wrap"><input id="bezettingNum2" type="text" inputmode="numeric" value="65"><span class="unit">%</span></div>
+          </div>
+          <input id="bezettingRange2" type="range" min="0" max="100" step="1" value="65">
+        </div>
+      </div>
+
+      <h2 class="section">Kosten</h2>
+
+      <div class="field">
+        <div class="field-row">
+          <label for="schoonmaakNum">Schoonmaak per boeking</label>
+          <div class="num-wrap"><span class="unit">&euro;</span><input id="schoonmaakNum" type="text" inputmode="numeric" value="60"></div>
+        </div>
+        <input id="schoonmaakRange" type="range" min="0" max="400" step="5" value="60">
+      </div>
+
+      <div class="field">
+        <div class="field-row">
+          <label for="platformNum">Platformcommissie <span class="advies">Airbnb/Booking</span></label>
+          <div class="num-wrap"><input id="platformNum" type="text" inputmode="decimal" value="15"><span class="unit">%</span></div>
+        </div>
+        <input id="platformRange" type="range" min="0" max="25" step="0.5" value="15">
+      </div>
+
+      <div class="field">
+        <div class="field-row">
+          <label for="beheerNum">Beheer / verhuurbemiddeling</label>
+          <div class="num-wrap"><input id="beheerNum" type="text" inputmode="decimal" value="0"><span class="unit">%</span></div>
+        </div>
+        <input id="beheerRange" type="range" min="0" max="30" step="1" value="0">
+      </div>
+
+      <div class="field">
+        <div class="field-row">
+          <label for="onderhoudNum">Onderhoud <span class="advies">% woningwaarde/jr</span></label>
+          <div class="num-wrap"><input id="onderhoudNum" type="text" inputmode="decimal" value="1"><span class="unit">%</span></div>
+        </div>
+        <input id="onderhoudRange" type="range" min="0" max="3" step="0.1" value="1">
+      </div>
+
+      <div class="field">
+        <div class="field-row">
+          <label for="overigNum">Vaste lasten &amp; overige kosten per jaar <span class="advies">OZB, verzekering, nuts</span></label>
+          <div class="num-wrap"><span class="unit">&euro;</span><input id="overigNum" type="text" inputmode="numeric" value="3500"></div>
+        </div>
+        <input id="overigRange" type="range" min="0" max="50000" step="250" value="3500">
+      </div>
+
+      <h2 class="section">Belastingen &amp; heffingen</h2>
+
+      <div class="inforow" id="btwInfoRow">
+        <strong>Btw op logies (21%, 2026):</strong> <span id="btwInfoText"></span>
+      </div>
+
+      <div class="field">
+        <div class="field-row">
+          <label for="tbNum">Toeristenbelasting <span class="advies">% van omzet</span></label>
+          <div class="num-wrap"><input id="tbNum" type="text" inputmode="decimal" value="7"><span class="unit">%</span></div>
+        </div>
+        <input id="tbRange" type="range" min="0" max="15" step="0.5" value="7">
+      </div>
+
+      <div class="field hidden" id="lokaalField">
+        <div class="field-row">
+          <label for="lokaalNum">Lokale winstbelasting <span class="advies">buitenland</span></label>
+          <div class="num-wrap"><input id="lokaalNum" type="text" inputmode="decimal" value="20"><span class="unit">%</span></div>
+        </div>
+        <input id="lokaalRange" type="range" min="0" max="45" step="1" value="20">
+      </div>
+
+      <h2 class="section">Aankoopkosten</h2>
+
+      <div class="inforow" id="ovbInfoRow">
+        <strong>Overdrachtsbelasting:</strong> <span id="ovbInfoText"></span>
+      </div>
+
+      <div class="field hidden" id="ovbField">
+        <div class="field-row">
+          <label for="ovbNum">Aankoopbelasting <span class="advies">lokaal tarief</span></label>
+          <div class="num-wrap"><input id="ovbNum" type="text" inputmode="decimal" value="10"><span class="unit">%</span></div>
+        </div>
+        <input id="ovbRange" type="range" min="0" max="15" step="0.5" value="10">
+      </div>
+
+      <div class="field">
+        <div class="field-row">
+          <label for="kkNum">Notaris, taxatie &amp; advies</label>
+          <div class="num-wrap"><input id="kkNum" type="text" inputmode="decimal" value="1,5"><span class="unit">%</span></div>
+        </div>
+        <input id="kkRange" type="range" min="0" max="5" step="0.1" value="1.5">
+      </div>
+
+      <div class="field">
+        <div class="field-row">
+          <label for="inrichtingNum">Inrichting &amp; styling</label>
+          <div class="num-wrap"><span class="unit">&euro;</span><input id="inrichtingNum" type="text" inputmode="numeric" value="20000"></div>
+        </div>
+        <input id="inrichtingRange" type="range" min="0" max="100000" step="1000" value="20000">
+      </div>
+
+      <div class="chips">
+        <div class="chip">Totale investering: <strong id="chipInvest"></strong></div>
+        <div class="chip">Benodigd eigen geld: <strong id="chipEigenGeld"></strong></div>
+      </div>
+
+      <h2 class="section">Financiering</h2>
+
+      <div class="field" id="prijsField2">
+        <div class="field-row">
+          <label for="prijsNum2">Aankoopprijs</label>
+          <div class="num-wrap"><span class="unit">&euro;</span><input id="prijsNum2" type="text" inputmode="numeric" value="350000"></div>
+        </div>
+        <input id="prijsRange2" type="range" min="100000" max="2000000" step="10000" value="350000">
+      </div>
+
+      <div class="field">
+        <div class="field-row">
+          <label for="inlegNum">Eigen inleg <span class="advies">% van aankoopprijs &middot; advies 25%</span></label>
+          <div class="num-wrap"><input id="inlegNum" type="text" inputmode="numeric" value="25"><span class="unit">%</span></div>
+        </div>
+        <input id="inlegRange" type="range" min="0" max="100" step="1" value="25">
+        <div class="field-row" style="margin-top:14px">
+          <label for="inlegEurNum" class="sublabel">Inleg op de woning (in euro's)</label>
+          <div class="num-wrap"><span class="unit">&euro;</span><input id="inlegEurNum" type="text" inputmode="numeric"></div>
+        </div>
+        <input id="inlegEurRange" type="range" min="0" max="2000000" step="5000" value="500000">
+        <div class="inforow" id="inlegUitleg" style="margin-top:14px;margin-bottom:0"></div>
+      </div>
+
+      <div class="field">
+        <div class="field-row">
+          <label for="renteNum">Hypotheekrente</label>
+          <div class="num-wrap"><input id="renteNum" type="text" inputmode="decimal" value="4,5"><span class="unit">%</span></div>
+        </div>
+        <input id="renteRange" type="range" min="1" max="10" step="0.1" value="4.5">
+      </div>
+
+      <div class="field">
+        <div class="field-row">
+          <label for="looptijdNum">Looptijd</label>
+          <div class="num-wrap"><input id="looptijdNum" type="text" inputmode="numeric" value="30"><span class="unit">jr</span></div>
+        </div>
+        <input id="looptijdRange" type="range" min="5" max="40" step="1" value="30">
+      </div>
+
+      <div class="field">
+        <div class="field-row">
+          <label>Aflossing per jaar</label>
+          <div class="num-wrap readonly"><span class="unit">&euro;</span><input id="aflossingNum" type="text" readonly tabindex="-1"></div>
+        </div>
+      </div>
+
+      <div class="chips">
+        <div class="chip">Eigen inleg: <strong id="chipInleg"></strong></div>
+        <div class="chip">Hypotheek: <strong id="chipHypotheek"></strong></div>
+      </div>
+
+      <h2 class="section">Prognose</h2>
+
+      <div class="field">
+        <div class="field-row">
+          <label for="wsNum">Waardestijging per jaar</label>
+          <div class="num-wrap"><input id="wsNum" type="text" inputmode="decimal" value="2"><span class="unit">%</span></div>
+        </div>
+        <input id="wsRange" type="range" min="0" max="8" step="0.5" value="2">
+      </div>
+      <p class="hint" style="margin-top:-8px">Omzet en kosten worden in de meerjarenprojectie ge&iuml;ndexeerd met 2% per jaar.</p>
+    </div>
+
+    <!-- ===== STAP 3: lead gate + resultaten ===== -->
+    <div class="step hidden" id="step3">
+      <div class="results" id="resultsPanel">
+        <div class="uitslag-pill">&#8599; Jouw uitslag</div>
+        <h2 class="results-title">Dit is jouw berekende rendement</h2>
+
+        <div class="seg" id="resultSeg">
+          <button class="on" onclick="setResultMode('eerlijk')">Eerlijke berekening</button>
+          <button onclick="setResultMode('nikki')">Nikki-modus &#127913;</button>
+        </div>
+
+        <div class="hero" id="heroCard">
+          <div class="hero-label" id="heroLabel">&#128200; NETTO CASHFLOW NA BELASTING</div>
+          <div class="hero-value" id="resNettoMaand"></div>
+          <div class="hero-sub" id="resHeroSub"></div>
+        </div>
+
+        <div class="kpis" id="kpiGrid"></div>
+
+        <div class="rescard">
+          <h3>Van omzet naar netto &mdash; jaar 1</h3>
+          <table class="breakdown" id="breakdownTable"></table>
+        </div>
+
+        <div class="rescard">
+          <div class="be-row"><strong>Break-even bezetting</strong><span id="beValue"></span></div>
+          <div class="be-bar"><div class="be-fill" id="beFill"></div><div class="be-marker" id="beMarker"></div></div>
+          <div class="be-labels"><span>0%</span><span id="beJouw"></span><span>100%</span></div>
+        </div>
+
+        <div class="rescard">
+          <h3>Meerjarenprojectie (10 jaar)</h3>
+          <table class="breakdown" id="projTable"></table>
+        </div>
+
+        <div class="rescard">
+          <h3>Stresstest</h3>
+          <div class="stress" id="stressGrid"></div>
+        </div>
+
+        <div id="warnBox"></div>
+
+        <p class="hint" style="text-align:center">Indicatie op basis van fiscale regels 2026 — geen persoonlijk belastingadvies</p>
+      </div>
+    </div>
+
+    <!-- sticky footer -->
+    <div class="footer hidden" id="footer">
+      <div class="cashline">Cashflow v&oacute;&oacute;r belasting: <strong id="footerCashflow"></strong> /mnd</div>
+      <div class="btn-row">
+        <button class="btn btn-back" onclick="prevStep()">&larr; Terug</button>
+        <button class="btn btn-next" id="nextBtn" onclick="nextStep()">Volgende &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="disclaimer">Indicatieve berekening op basis van een lineaire hypotheek (eerste jaar) en Nederlandse fiscale regels 2026. Boek een kennismaking in voor persoonlijk maatadvies.</p>
+</div>
+
+<script>
+'use strict';
+
+// Nederlandse fiscale parameters 2026 (indicatief)
+const TAX = {
+  ovbNL: 0.08,          // overdrachtsbelasting beleggingswoning per 1-1-2026
+  btwLogies: 0.21,      // btw op logies per 1-1-2026 (was 9%)
+  korGrens: 20000,      // kleineondernemersregeling: geen btw onder deze omzet
+  box3Forfait: 0.0778,  // forfaitair rendement overige bezittingen 2026
+  box3Schuld: 0.027,    // forfaitair rendement schulden (aftrek)
+  box3Tarief: 0.36,
+  vpbLaag: 0.19, vpbGrens: 200000, vpbHoog: 0.258,
+  box2Laag: 0.245, box2Grens: 67804, box2Hoog: 0.31,
+  indexatie: 0.02,      // jaarlijkse indexatie omzet & kosten in projectie
+  verkoopkosten: 0.02,  // makelaar/notaris bij verkoop
+};
+
+const state = {
+  mode: 'vermogen',          // 'vermogen' | 'woning'
+  omzetMode: 'dagprijs',     // 'dagprijs' | 'jaaromzet'
+  structuur: 'prive',        // 'prive' (box 3) | 'bv'
+  locatie: 'nl',             // 'nl' | 'buitenland' | 'maakt-niet-uit'
+  vermogen: 500000,
+  aankoopprijs: 350000,
+  eigenGeldW: 125000,        // beschikbaar eigen geld in de woning-flow
+  dagprijs: 180,
+  bezetting: 65,
+  verblijfsduur: 3,
+  jaaromzet: 42000,
+  schoonmaak: 60,
+  platformPct: 15,
+  beheerPct: 0,
+  onderhoudPct: 1,
+  overig: 3500,
+  tbPct: 7,
+  lokaalPct: 20,
+  ovbPct: 10,                // aankoopbelasting buitenland
+  kkPct: 1.5,
+  inrichting: 20000,
+  inlegPct: 25,
+  rentePct: 4.5,
+  looptijd: 30,
+  waardestijgingPct: 2,
+};
+
+const fmtEur = new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 0 });
+const eur = v => '€ ' + fmtEur.format(Math.round(v));
+const pct = v => v.toLocaleString('nl-NL', { maximumFractionDigits: 1 }) + '%';
+const isNL = s => s.locatie !== 'buitenland';
+
+function vpb(winst) {
+  if (winst <= 0) return 0;
+  return winst <= TAX.vpbGrens
+    ? winst * TAX.vpbLaag
+    : TAX.vpbGrens * TAX.vpbLaag + (winst - TAX.vpbGrens) * TAX.vpbHoog;
+}
+function box2(uitkering) {
+  if (uitkering <= 0) return 0;
+  return uitkering <= TAX.box2Grens
+    ? uitkering * TAX.box2Laag
+    : TAX.box2Grens * TAX.box2Laag + (uitkering - TAX.box2Grens) * TAX.box2Hoog;
+}
+
+function calc(s = state, eerlijk = true) {
+  // eerlijk=false is de "Nikki-modus": rekenen zoals de originele funnel —
+  // zonder btw, heffingen, platform/beheer, onderhoud, kosten koper,
+  // inrichting en belasting.
+  // vermogen-flow: minimaal 10% inleg (eis verhuurhypotheek), maximaal 100%
+  const inlegFrac = Math.min(1, Math.max(s.mode === 'vermogen' ? 0.1 : 0, s.inlegPct / 100));
+  const ovbFrac = eerlijk ? (isNL(s) ? TAX.ovbNL : s.ovbPct / 100) : 0;
+  const kkFrac = eerlijk ? s.kkPct / 100 : 0;
+  const inrichting = eerlijk ? s.inrichting : 0;
+
+  // Aankoopprijs: bij vermogen-flow moet het eigen geld óók de kosten
+  // koper en inrichting dekken, niet alleen de inleg op de woning.
+  const prijs = s.mode === 'vermogen'
+    ? Math.max(0, (s.vermogen - inrichting) / (inlegFrac + ovbFrac + kkFrac))
+    : s.aankoopprijs;
+  // Woning-flow: de inleg volgt uit het beschikbare eigen geld, ná aftrek
+  // van kosten koper en inrichting. Vermogen-flow: inleg = prijs × inleg%.
+  const inleg = s.mode === 'woning'
+    ? Math.min(prijs, Math.max(0, s.eigenGeldW - prijs * ovbFrac - prijs * kkFrac - inrichting))
+    : prijs * inlegFrac;
+  const hypotheek = prijs - inleg;
+  const ovb = prijs * ovbFrac;
+  const kk = prijs * kkFrac;
+  const eigenGeld = inleg + ovb + kk + inrichting;
+  const totInvest = prijs + ovb + kk + inrichting;
+
+  // Omzet & boekingen (jaaromzet-modus: nachten via jaaromzet ÷ dagprijs,
+  // zoals het origineel — bezettingsgraad telt daar niet mee in de cashflow)
+  let omzet, nachten;
+  if (s.omzetMode === 'dagprijs') {
+    nachten = 365 * (s.bezetting / 100);
+    omzet = s.dagprijs * nachten;
+  } else {
+    omzet = s.jaaromzet;
+    nachten = s.dagprijs > 0 ? s.jaaromzet / s.dagprijs : 0;
+  }
+  const boekingen = s.verblijfsduur > 0 ? nachten / s.verblijfsduur : 0;
+
+  // Omzetgebonden heffingen & kosten
+  const btwPlichtig = eerlijk && isNL(s) && omzet >= TAX.korGrens;
+  const btw = btwPlichtig ? omzet * TAX.btwLogies / (1 + TAX.btwLogies) : 0;
+  const tbFrac = eerlijk ? s.tbPct / 100 : 0;
+  const pfFrac = eerlijk ? s.platformPct / 100 : 0;
+  const bhFrac = eerlijk ? s.beheerPct / 100 : 0;
+  const toeristenbelasting = (omzet - btw) * tbFrac;
+  const platform = omzet * pfFrac;
+  const beheer = omzet * bhFrac;
+  const schoonmaakJaar = boekingen * s.schoonmaak;
+  const onderhoud = eerlijk ? prijs * s.onderhoudPct / 100 : 0;
+  const renteJaar = hypotheek * s.rentePct / 100;
+  const aflossingJaar = s.looptijd > 0 ? hypotheek / s.looptijd : 0;
+
+  const cashflowVoorBelasting = omzet - btw - toeristenbelasting - platform
+    - beheer - schoonmaakJaar - onderhoud - s.overig - renteJaar;
+
+  // Belasting op de winst/het vermogen, jaar 1
+  const waardestijgingJr = prijs * s.waardestijgingPct / 100;
+  let belasting = 0, belastingLabel = '';
+  if (!eerlijk) {
+    belastingLabel = 'Belasting (niet meegerekend)';
+  } else if (isNL(s)) {
+    if (s.structuur === 'prive') {
+      const forfait = Math.max(0, TAX.box3Forfait * prijs - TAX.box3Schuld * hypotheek);
+      const werkelijk = Math.max(0, cashflowVoorBelasting + waardestijgingJr);
+      belasting = TAX.box3Tarief * Math.min(forfait, werkelijk); // tegenbewijsregeling
+      belastingLabel = 'Box 3-heffing (36%, na tegenbewijs)';
+    } else {
+      belasting = vpb(cashflowVoorBelasting);
+      belastingLabel = 'Vennootschapsbelasting (19%/25,8%)';
+    }
+  } else {
+    belasting = s.lokaalPct / 100 * Math.max(0, cashflowVoorBelasting);
+    belastingLabel = 'Lokale winstbelasting (' + s.lokaalPct + '%)';
+  }
+  const nettoJaar = cashflowVoorBelasting - belasting;
+  const box2Bel = (eerlijk && isNL(s) && s.structuur === 'bv') ? box2(nettoJaar) : 0;
+
+  // Break-even bezetting: nachten waarbij cashflow vóór belasting = 0
+  const btwFrac = btwPlichtig ? TAX.btwLogies / (1 + TAX.btwLogies) : 0;
+  const margeFrac = (1 - btwFrac) * (1 - tbFrac) - pfFrac - bhFrac;
+  const margePerNacht = s.dagprijs * margeFrac
+    - (s.verblijfsduur > 0 ? s.schoonmaak / s.verblijfsduur : 0);
+  const vasteKosten = renteJaar + onderhoud + s.overig;
+  const breakEvenNachten = margePerNacht > 0 ? vasteKosten / margePerNacht : null;
+
+  return {
+    prijs, inleg, hypotheek, ovb, kk, eigenGeld, totInvest,
+    omzet, btw, btwPlichtig, toeristenbelasting, platform, beheer,
+    schoonmaakJaar, onderhoud, renteJaar, aflossingJaar,
+    cashflowVoorBelasting, belasting, belastingLabel, nettoJaar, box2Bel,
+    nettoRendement: prijs > 0 ? nettoJaar / prijs * 100 : 0,
+    brutoRendement: prijs > 0 ? omzet / prijs * 100 : 0,
+    cashOnCash: eigenGeld > 0 ? nettoJaar / eigenGeld * 100 : 0,
+    breakEvenNachten,
+    breakEvenPct: breakEvenNachten !== null ? breakEvenNachten / 365 * 100 : null,
+  };
+}
+
+// Meerjarenprojectie: lineaire aflossing, indexatie 2%, verkoop na `jaren`
+function projectie(s = state, jaren = 10, eerlijk = true) {
+  const r = calc(s, eerlijk);
+  const ws = s.waardestijgingPct / 100;
+  const flows = [-r.eigenGeld];
+  const rows = [];
+  let cumCash = 0;
+
+  for (let i = 1; i <= jaren; i++) {
+    const g = Math.pow(1 + TAX.indexatie, i - 1);
+    const waardeBegin = r.prijs * Math.pow(1 + ws, i - 1);
+    const waardeEind = r.prijs * Math.pow(1 + ws, i);
+    const resthyp = Math.max(0, r.hypotheek - r.aflossingJaar * (i - 1));
+    const aflEff = Math.min(r.aflossingJaar, resthyp);
+    const rente = resthyp * s.rentePct / 100;
+
+    const omzet = r.omzet * g;
+    const btwP = eerlijk && isNL(s) && omzet >= TAX.korGrens;
+    const btw = btwP ? omzet * TAX.btwLogies / (1 + TAX.btwLogies) : 0;
+    const tb = eerlijk ? (omzet - btw) * s.tbPct / 100 : 0;
+    const op = omzet - btw - tb
+      - (eerlijk ? omzet * (s.platformPct + s.beheerPct) / 100 : 0)
+      - r.schoonmaakJaar * g - r.onderhoud * g - s.overig * g - rente;
+
+    let bel = 0;
+    if (!eerlijk) {
+      // Nikki-modus: geen belasting
+    } else if (isNL(s)) {
+      if (s.structuur === 'prive') {
+        const forfait = Math.max(0, TAX.box3Forfait * waardeBegin - TAX.box3Schuld * resthyp);
+        const werkelijk = Math.max(0, op + (waardeEind - waardeBegin));
+        bel = TAX.box3Tarief * Math.min(forfait, werkelijk);
+      } else {
+        bel = vpb(op);
+      }
+    } else {
+      bel = s.lokaalPct / 100 * Math.max(0, op);
+    }
+    const netto = op - bel;
+    const cashJaar = netto - aflEff;
+    cumCash += cashJaar;
+    flows.push(cashJaar);
+    rows.push({ jaar: i, netto, cashJaar });
+  }
+
+  // Verkoop einde looptijd projectie
+  const waardeEind = r.prijs * Math.pow(1 + ws, jaren);
+  const resthypEind = Math.max(0, r.hypotheek - r.aflossingJaar * jaren);
+  const boekwinst = Math.max(0, waardeEind - r.prijs);
+  let exitBelasting = 0;
+  if (!eerlijk) {
+    // Nikki-modus: ook de verkoopwinst belastingvrij
+  } else if (isNL(s)) {
+    exitBelasting = s.structuur === 'bv' ? vpb(boekwinst) : 0; // privé box 3: verkoopwinst onbelast
+  } else {
+    exitBelasting = s.lokaalPct / 100 * boekwinst;
+  }
+  const verkoopNetto = waardeEind * (1 - TAX.verkoopkosten) - resthypEind - exitBelasting;
+  flows[jaren] += verkoopNetto;
+
+  return { rows, cumCash, waardeEind, verkoopNetto, exitBelasting, irr: irrCalc(flows) };
+}
+
+function irrCalc(flows) {
+  const npv = r => flows.reduce((acc, c, i) => acc + c / Math.pow(1 + r, i), 0);
+  let lo = -0.95, hi = 2;
+  if (npv(lo) * npv(hi) > 0) return null;
+  for (let k = 0; k < 80; k++) {
+    const m = (lo + hi) / 2;
+    if (npv(lo) * npv(m) <= 0) hi = m; else lo = m;
+  }
+  return (lo + hi) / 2 * 100;
+}
+
+/* ================= UI ================= */
+
+function render() {
+  const r = calc();
+  const s = state;
+
+  // preview & footer
+  document.getElementById('previewPrijsLabel').textContent = s.mode === 'vermogen'
+    ? 'Geschatte aankoopprijs mogelijk:' : 'Aankoopprijs:';
+  document.getElementById('previewPrijs').textContent = eur(r.prijs);
+  document.getElementById('previewEigenGeld').textContent = eur(r.eigenGeld);
+  document.getElementById('previewHypotheek').textContent =
+    eur(r.hypotheek) + ' (' + (r.prijs > 0 ? Math.round(r.hypotheek / r.prijs * 100) : 0) + '% van de woningwaarde)';
+  document.getElementById('previewCashflow').textContent = eur(r.cashflowVoorBelasting / 12);
+  document.getElementById('previewNetto').textContent = eur(r.nettoJaar / 12);
+  document.getElementById('footerCashflow').textContent = eur(r.cashflowVoorBelasting / 12);
+  const pctShow = s.mode === 'woning'
+    ? (r.prijs > 0 ? r.inleg / r.prijs * 100 : 0) : s.inlegPct;
+  document.getElementById('financeHint').textContent =
+    `Gebaseerd op ${pctShow.toLocaleString('nl-NL', { maximumFractionDigits: 1 })}% eigen inleg, ${s.rentePct.toLocaleString('nl-NL')}% hypotheekrente en ` +
+    (isNL(s) ? `Nederlandse belastingregels 2026 (${s.structuur === 'prive' ? 'privé, box 3' : 'BV, vpb'}). `
+             : `een lokale winstbelasting van ${s.lokaalPct}%. `) +
+    'Pas alles aan in de volgende stap.';
+
+  // financiering
+  document.getElementById('aflossingNum').value = fmtEur.format(Math.round(r.aflossingJaar));
+  document.getElementById('chipInleg').textContent = eur(r.inleg);
+  document.getElementById('chipHypotheek').textContent = eur(r.hypotheek);
+  document.getElementById('chipInvest').textContent = eur(r.totInvest);
+  document.getElementById('chipEigenGeld').textContent = eur(r.eigenGeld);
+
+  // locatie-afhankelijke velden
+  document.getElementById('prijsField2').classList.toggle('hidden', s.mode !== 'woning');
+  document.getElementById('lokaalField').classList.toggle('hidden', isNL(s));
+  document.getElementById('ovbField').classList.toggle('hidden', isNL(s));
+  document.getElementById('ovbInfoRow').classList.toggle('hidden', !isNL(s));
+  document.getElementById('btwInfoRow').classList.toggle('hidden', !isNL(s));
+  if (isNL(s)) {
+    document.getElementById('ovbInfoText').textContent =
+      `8% (beleggingswoning, tarief 2026) = ${eur(r.ovb)}`;
+    document.getElementById('btwInfoText').textContent = r.btwPlichtig
+      ? `afdracht ${eur(r.btw)} per jaar (21/121 van de omzet). Btw op verbouwing en inrichting is aftrekbaar.`
+      : `niet van toepassing — omzet onder de KOR-grens van ${eur(TAX.korGrens)}.`;
+  }
+
+  // eigen inleg euro-controls
+  const inlegEurEl = document.getElementById('inlegEurNum');
+  const inlegEurSlider = document.getElementById('inlegEurRange');
+  if (document.activeElement !== inlegEurEl) inlegEurEl.value = fmtEur.format(Math.round(r.inleg));
+  inlegEurSlider.max = s.mode === 'woning' ? s.aankoopprijs : 2000000;
+  if (document.activeElement !== inlegEurSlider) inlegEurSlider.value = Math.round(r.inleg);
+
+  // woning-flow: inleg% is een afgeleide van beschikbaar eigen geld;
+  // vermogen-flow: banken eisen minimaal ~10% inleg
+  document.getElementById('inlegRange').min = s.mode === 'woning' ? 0 : 10;
+  if (s.mode === 'woning') {
+    const pctEff = r.prijs > 0 ? r.inleg / r.prijs * 100 : 0;
+    const ir = document.getElementById('inlegRange'), inum = document.getElementById('inlegNum');
+    if (document.activeElement !== ir) ir.value = pctEff;
+    if (document.activeElement !== inum) inum.value = pctEff.toLocaleString('nl-NL', { maximumFractionDigits: 1 });
+  }
+
+  // optel-regel: zo komt het benodigde eigen geld tot stand
+  document.getElementById('inlegUitleg').innerHTML =
+    `${eur(r.inleg)} inleg op de woning + ${eur(r.ovb + r.kk)} kosten koper + ` +
+    `${eur(s.inrichting)} inrichting = <strong>${eur(r.eigenGeld)} eigen geld nodig</strong>`;
+
+  // gespiegelde aankoopprijs-controls gelijk houden
+  [['prijsRange', 'prijsNum'], ['prijsRange2', 'prijsNum2']].forEach(([rId, nId]) => {
+    const rEl = document.getElementById(rId), nEl = document.getElementById(nId);
+    if (document.activeElement !== rEl) rEl.value = s.aankoopprijs;
+    if (document.activeElement !== nEl) nEl.value = fmtEur.format(s.aankoopprijs);
+  });
+}
+
+/* ---------- slider <-> nummer koppeling ---------- */
+function bind(rangeId, numId, key, isFloat) {
+  const range = document.getElementById(rangeId);
+  const num = document.getElementById(numId);
+  range.addEventListener('input', () => {
+    state[key] = isFloat ? parseFloat(range.value) : parseInt(range.value, 10);
+    num.value = isFloat ? state[key].toLocaleString('nl-NL') : fmtEur.format(state[key]);
+    render();
+  });
+  num.addEventListener('input', () => {
+    const raw = num.value.replace(/\./g, '').replace(',', '.');
+    const v = isFloat ? parseFloat(raw) : parseInt(raw, 10);
+    if (!isNaN(v)) { state[key] = v; range.value = v; render(); }
+  });
+  num.addEventListener('blur', () => {
+    num.value = isFloat ? state[key].toLocaleString('nl-NL') : fmtEur.format(state[key]);
+  });
+  num.value = isFloat ? state[key].toLocaleString('nl-NL') : fmtEur.format(state[key]);
+}
+
+bind('vermogenRange', 'vermogenNum', 'vermogen');
+bind('eigenGeldRangeW', 'eigenGeldNumW', 'eigenGeldW');
+bind('prijsRange', 'prijsNum', 'aankoopprijs');
+bind('prijsRange2', 'prijsNum2', 'aankoopprijs');
+bind('dagprijsRange', 'dagprijsNum', 'dagprijs');
+bind('bezettingRange', 'bezettingNum', 'bezetting');
+bind('bezettingRange2', 'bezettingNum2', 'bezetting');
+bind('verblijfRange', 'verblijfNum', 'verblijfsduur');
+bind('jaaromzetRange', 'jaaromzetNum', 'jaaromzet');
+bind('schoonmaakRange', 'schoonmaakNum', 'schoonmaak');
+bind('platformRange', 'platformNum', 'platformPct', true);
+bind('beheerRange', 'beheerNum', 'beheerPct', true);
+bind('onderhoudRange', 'onderhoudNum', 'onderhoudPct', true);
+bind('overigRange', 'overigNum', 'overig');
+bind('tbRange', 'tbNum', 'tbPct', true);
+bind('lokaalRange', 'lokaalNum', 'lokaalPct', true);
+bind('ovbRange', 'ovbNum', 'ovbPct', true);
+bind('kkRange', 'kkNum', 'kkPct', true);
+bind('inrichtingRange', 'inrichtingNum', 'inrichting');
+bind('inlegRange', 'inlegNum', 'inlegPct', true);
+bind('renteRange', 'renteNum', 'rentePct', true);
+bind('looptijdRange', 'looptijdNum', 'looptijd');
+bind('wsRange', 'wsNum', 'waardestijgingPct', true);
+
+/* ---------- eigen inleg in euro's ---------- */
+const inlegEurNum = document.getElementById('inlegEurNum');
+const inlegEurRange = document.getElementById('inlegEurRange');
+
+function syncEigenGeldW() {
+  document.getElementById('eigenGeldRangeW').value = state.eigenGeldW;
+  document.getElementById('eigenGeldNumW').value = fmtEur.format(state.eigenGeldW);
+}
+// woning-flow: eigen geld dat hoort bij een gewenste inleg op de woning
+function eigenGeldVoorInleg(inlegBedrag) {
+  const prijs = state.aankoopprijs;
+  const ovbFrac = isNL(state) ? TAX.ovbNL : state.ovbPct / 100;
+  return Math.round(inlegBedrag + prijs * ovbFrac + prijs * state.kkPct / 100 + state.inrichting);
+}
+
+function applyInlegEur(v) {
+  if (isNaN(v) || v <= 0) return;
+  if (state.mode === 'woning') {
+    state.eigenGeldW = eigenGeldVoorInleg(Math.min(v, state.aankoopprijs));
+    syncEigenGeldW();
+  } else {
+    // vermogen-flow: bepaal welk vermogen nodig is voor deze woning-inleg
+    const inlegFrac = Math.min(1, Math.max(0.1, state.inlegPct / 100));
+    const ovbFrac = isNL(state) ? TAX.ovbNL : state.ovbPct / 100;
+    const prijsTarget = v / inlegFrac;
+    state.vermogen = Math.round(prijsTarget * (inlegFrac + ovbFrac + state.kkPct / 100) + state.inrichting);
+    document.getElementById('vermogenRange').value = state.vermogen;
+    document.getElementById('vermogenNum').value = fmtEur.format(state.vermogen);
+    document.getElementById('inlegRange').value = state.inlegPct;
+    document.getElementById('inlegNum').value = state.inlegPct.toLocaleString('nl-NL', { maximumFractionDigits: 1 });
+  }
+  render();
+}
+
+// woning-flow: het inleg-% bijsturen rekent terug naar benodigd eigen geld
+function inlegPctWoning(v) {
+  if (state.mode !== 'woning' || isNaN(v)) return;
+  const inlegBedrag = state.aankoopprijs * Math.min(100, Math.max(0, v)) / 100;
+  state.eigenGeldW = eigenGeldVoorInleg(inlegBedrag);
+  syncEigenGeldW();
+  render();
+}
+document.getElementById('inlegRange').addEventListener('input', e =>
+  inlegPctWoning(parseFloat(e.target.value)));
+document.getElementById('inlegNum').addEventListener('input', e =>
+  inlegPctWoning(parseFloat(e.target.value.replace(',', '.'))));
+
+inlegEurNum.addEventListener('input', () => {
+  applyInlegEur(parseInt(inlegEurNum.value.replace(/\./g, ''), 10));
+});
+inlegEurNum.addEventListener('blur', render);
+inlegEurRange.addEventListener('input', () => {
+  applyInlegEur(parseInt(inlegEurRange.value, 10));
+});
+
+/* ---------- keuzeknoppen ---------- */
+document.querySelectorAll('#locGrid button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#locGrid button').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    state.locatie = btn.dataset.loc;
+    render();
+  });
+});
+document.querySelectorAll('#structGrid button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#structGrid button').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    state.structuur = btn.dataset.struct;
+    render();
+  });
+});
+
+/* ---------- omzetmodus ---------- */
+function setOmzetMode(mode) {
+  state.omzetMode = mode;
+  document.querySelectorAll('#omzetSeg button').forEach((b, i) => {
+    b.classList.toggle('on', (mode === 'dagprijs') === (i === 0));
+  });
+  document.getElementById('omzetDagprijs').classList.toggle('hidden', mode !== 'dagprijs');
+  document.getElementById('omzetJaar').classList.toggle('hidden', mode !== 'jaaromzet');
+  ['bezettingRange', 'bezettingRange2'].forEach(id => document.getElementById(id).value = state.bezetting);
+  ['bezettingNum', 'bezettingNum2'].forEach(id => document.getElementById(id).value = fmtEur.format(state.bezetting));
+  render();
+}
+
+/* ---------- navigatie ---------- */
+let currentStep = 0;
+const stepTitles = ['', 'Jouw startpositie', 'Verhuurinkomsten & Kosten', 'Jouw Netto Winst & ROI'];
+
+function setMode(mode) {
+  state.mode = mode;
+  document.getElementById('flowVermogen').classList.toggle('hidden', mode !== 'vermogen');
+  document.getElementById('flowWoning').classList.toggle('hidden', mode !== 'woning');
+  document.querySelectorAll('#modeSeg button').forEach((b, i) => {
+    b.classList.toggle('on', (mode === 'woning') === (i === 0));
+  });
+  render();
+}
+function chooseMode(mode) {
+  setMode(mode);
+  goStep(1);
+}
+
+function goStep(n) {
+  currentStep = Math.max(0, Math.min(3, n));
+  for (let i = 0; i <= 3; i++) {
+    document.getElementById('step' + i).classList.toggle('hidden', i !== currentStep);
+  }
+  const inSteps = currentStep >= 1;
+  document.getElementById('progressHeader').classList.toggle('hidden', !inSteps);
+  document.getElementById('footer').classList.toggle('hidden', !inSteps);
+  if (inSteps) {
+    document.getElementById('stepLabel').textContent = `STAP ${currentStep} VAN 3`;
+    document.getElementById('stepTitle').textContent = stepTitles[currentStep];
+    for (let i = 1; i <= 3; i++) {
+      document.getElementById('bar' + i).classList.toggle('on', i <= currentStep);
+    }
+    document.getElementById('nextBtn').classList.toggle('hidden', currentStep === 3);
+    if (currentStep === 3) renderResults();
+  }
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function nextStep() { goStep(currentStep + 1); }
+function prevStep() { goStep(currentStep - 1); }
+
+/* ---------- resultaten ---------- */
+let resultMode = 'eerlijk';
+
+function setResultMode(m) {
+  resultMode = m;
+  document.querySelectorAll('#resultSeg button').forEach((b, i) => {
+    b.classList.toggle('on', (m === 'eerlijk') === (i === 0));
+  });
+  renderResults();
+}
+
+function renderResults() {
+  const s = state;
+  const eerlijk = resultMode === 'eerlijk';
+  const r = calc(s, eerlijk);
+  const rAnders = calc(s, !eerlijk);
+  const proj = projectie(s, 10, eerlijk);
+
+  // hero
+  document.getElementById('heroLabel').innerHTML = eerlijk
+    ? '&#128200; NETTO CASHFLOW NA BELASTING'
+    : '&#127913; CASHFLOW VOLGENS DE FUNNEL';
+  document.getElementById('resNettoMaand').textContent = eur(r.nettoJaar / 12);
+  document.getElementById('heroCard').classList.toggle('neg', r.nettoJaar < 0);
+  let heroSub = eerlijk
+    ? `${eur(r.nettoJaar)} per jaar &middot; v&oacute;&oacute;r belasting ${eur(r.cashflowVoorBelasting / 12)}/mnd`
+    : `${eur(r.nettoJaar)} per jaar &middot; zonder btw, heffingen, platformkosten, onderhoud en belasting`;
+  if (r.box2Bel > 0) {
+    heroSub += `<br>Bij uitkering naar priv&eacute; (box 2): nog eens &minus;${eur(r.box2Bel)}/jr`;
+  }
+  heroSub += eerlijk
+    ? `<br>Nikki-modus zou ${eur(rAnders.nettoJaar / 12)}/mnd beloven`
+    : `<br>Eerlijk gerekend is het ${eur(rAnders.nettoJaar / 12)}/mnd na belasting`;
+  document.getElementById('resHeroSub').innerHTML = heroSub;
+
+  // KPI's
+  const kpis = [
+    ['BRUTO JAAROMZET', eur(r.omzet)],
+    ['TOTALE INVESTERING', eur(r.totInvest)],
+    ['BRUTO HUURRENDEMENT', pct(r.brutoRendement)],
+    ['NETTO RENDEMENT (NA BELASTING)', pct(r.nettoRendement)],
+    ['CASH-ON-CASH ROI', pct(r.cashOnCash)],
+    ['AFLOSSING/JAAR', eur(r.aflossingJaar)],
+  ];
+  document.getElementById('kpiGrid').innerHTML = kpis.map(([l, v]) =>
+    `<div class="kpi"><div class="label">${l}</div><div class="value">${v}</div></div>`).join('');
+
+  // breakdown
+  const rows = [
+    ['Bruto jaaromzet', eur(r.omzet)],
+    ...(r.btw > 0 ? [['Btw-afdracht (21% logies)', '− ' + eur(r.btw)]] : []),
+    ...(r.toeristenbelasting > 0 ? [['Toeristenbelasting / heffingen', '− ' + eur(r.toeristenbelasting)]] : []),
+    ...(r.platform > 0 ? [['Platformcommissie', '− ' + eur(r.platform)]] : []),
+    ...(r.beheer > 0 ? [['Beheer / bemiddeling', '− ' + eur(r.beheer)]] : []),
+    ['Schoonmaak', '− ' + eur(r.schoonmaakJaar)],
+    ...(r.onderhoud > 0 ? [['Onderhoud', '− ' + eur(r.onderhoud)]] : []),
+    ['Vaste lasten & overig', '− ' + eur(s.overig)],
+    ['Hypotheekrente (jaar 1)', '− ' + eur(r.renteJaar)],
+    ['Cashflow vóór belasting', eur(r.cashflowVoorBelasting), 'total'],
+    [eerlijk ? r.belastingLabel : 'Belasting (niet meegerekend &#128584;)', '− ' + eur(r.belasting)],
+    ['Netto na belasting', eur(r.nettoJaar), 'total'],
+    ['Aflossing (vermogensopbouw, geen kostenpost)', eur(r.aflossingJaar), 'sub'],
+  ];
+  document.getElementById('breakdownTable').innerHTML = rows.map(([l, v, cls]) =>
+    `<tr class="${cls || ''}"><td>${l}</td><td>${v}</td></tr>`).join('');
+
+  // break-even
+  if (r.breakEvenPct !== null) {
+    document.getElementById('beValue').textContent =
+      pct(r.breakEvenPct) + ' (' + Math.round(r.breakEvenNachten) + ' nachten)';
+    document.getElementById('beFill').style.width = Math.min(100, s.bezetting) + '%';
+    document.getElementById('beMarker').style.left = 'calc(' + Math.min(100, r.breakEvenPct) + '% - 2px)';
+  } else {
+    document.getElementById('beValue').textContent = 'n.v.t. (marge per nacht is negatief)';
+    document.getElementById('beFill').style.width = '0%';
+  }
+  document.getElementById('beJouw').textContent = 'Jouw bezetting: ' + s.bezetting + '%';
+
+  // meerjarenprojectie
+  const toon = [1, 3, 5, 10];
+  const projRows = proj.rows.filter(p => toon.includes(p.jaar)).map(p =>
+    `<tr><td>Jaar ${p.jaar} — cashflow na belasting & aflossing</td><td>${eur(p.cashJaar)}</td></tr>`);
+  projRows.push(`<tr><td>Woningwaarde na 10 jaar</td><td>${eur(proj.waardeEind)}</td></tr>`);
+  if (proj.exitBelasting > 0) {
+    projRows.push(`<tr><td>Belasting over verkoopwinst</td><td>− ${eur(proj.exitBelasting)}</td></tr>`);
+  }
+  projRows.push(`<tr><td>Netto verkoopopbrengst (na kosten & hypotheek)</td><td>${eur(proj.verkoopNetto)}</td></tr>`);
+  projRows.push(`<tr class="total"><td>Totaalrendement 10 jaar (IRR)</td><td>${proj.irr !== null ? pct(proj.irr) + ' per jaar' : 'n.v.t.'}</td></tr>`);
+  document.getElementById('projTable').innerHTML = projRows.join('');
+
+  // stresstest
+  const stressRente = calc({ ...s, rentePct: s.rentePct + 2 }, eerlijk);
+  const stressBezet = calc({ ...s, bezetting: s.bezetting * 0.8, jaaromzet: s.jaaromzet * 0.8 }, eerlijk);
+  const cell = (t, v) =>
+    `<div class="cell"><div class="t">${t}</div><div class="v ${v < 0 ? 'neg' : 'pos'}">${eur(v)} /mnd</div></div>`;
+  document.getElementById('stressGrid').innerHTML =
+    cell('Rente +2%-punt', stressRente.nettoJaar / 12) +
+    cell('Bezetting −20%', stressBezet.nettoJaar / 12);
+
+  // waarschuwingen
+  let warns = '';
+  if (!eerlijk) {
+    warns += `<div class="warn"><strong>Nikki-modus &#127913;:</strong> dit is de rekenmethode van de verkoop-funnel — zonder btw (21% op logies), toeristenbelasting, platformcommissie, beheer, onderhoud, kosten koper, inrichting &eacute;n zonder enige belasting. Zo verkoop je een cursus; zo financier je geen woning.</div>`;
+  }
+  if (isNL(s)) {
+    if (s.structuur === 'prive' && s.beheerPct < 10) {
+      warns += `<div class="warn"><strong>Let op — box 1-risico:</strong> je rekent privé (box 3) met weinig of geen extern beheer. Actief zelf verhuren (gasten ontvangen, prijzen beheren, schoonmaak regelen) kan de Belastingdienst zien als &ldquo;meer dan normaal vermogensbeheer&rdquo; &rarr; belast in box 1 tegen maximaal 49,5% in plaats van box 3.</div>`;
+    }
+    warns += `<div class="infocard"><strong>Check de lokale regels:</strong> registratieplicht (Wet toeristische verhuur), nachtenlimieten (bijv. Amsterdam max. 30 nachten/jaar), opkoopbescherming/zelfbewoningsplicht, bestemmingsplan en VvE-bepalingen kunnen short-stay verhuur beperken of verbieden. In veel steden is een pure BnB-belegging alleen mogelijk als recreatiewoning.</div>`;
+  } else {
+    warns += `<div class="infocard"><strong>Buitenland:</strong> de winst wordt lokaal belast (hier gerekend met ${s.lokaalPct}%); in Nederland geldt doorgaans vrijstelling ter voorkoming van dubbele belasting. Reken daarnaast op een verhuurvergunning (bijv. licencia tur&iacute;stica in Spanje), lokale btw-regels en soms hogere aankoopbelasting.</div>`;
+  }
+  document.getElementById('warnBox').innerHTML = warns;
+}
+
+render();
+</script>
+</body>
+</html>
